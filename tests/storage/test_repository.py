@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from storage.repositories import (
+from sonde.storage.repositories import (
     UNSET,
     ConstraintError,
     DuplicateError,
@@ -669,7 +669,7 @@ class TestSpeedResults:
 
 
 def test_file_database_persists_across_connections(tmp_path):
-    from storage.database import create_database, initialize_database
+    from sonde.storage.database import create_database, initialize_database
 
     path = tmp_path / "data" / "storage.db"
     first = create_database(path)

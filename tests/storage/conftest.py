@@ -11,8 +11,8 @@ from collections.abc import Iterator
 
 import pytest
 
-from storage.database import initialize_database
-from storage.repositories import Repository
+from sonde.storage.database import initialize_database
+from sonde.storage.repositories import Repository
 
 
 @pytest.fixture

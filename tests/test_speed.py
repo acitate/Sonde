@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from network.speed import _download_worker, download_speed_test
+from sonde.network.speed import _download_worker, download_speed_test
 
 
 class FakeStreamResponse:
@@ -102,8 +102,8 @@ async def run_with_fake(fake_client, clock_values, **kwargs):
     )
     defaults.update(kwargs)
     with (
-        patch("network.speed.httpx.AsyncClient", client_cls),
-        patch("network.speed.time", fake_clock(clock_values)),
+        patch("sonde.network.speed.httpx.AsyncClient", client_cls),
+        patch("sonde.network.speed.time", fake_clock(clock_values)),
     ):
         return await download_speed_test(**defaults), client_cls
 
@@ -164,7 +164,7 @@ class TestDownloadSpeedTest:
     async def test_empty_urls_raises_before_client_creation(self):
         client_cls = MagicMock()
 
-        with patch("network.speed.httpx.AsyncClient", client_cls):
+        with patch("sonde.network.speed.httpx.AsyncClient", client_cls):
             with pytest.raises(ValueError, match="zero URLs"):
                 await download_speed_test(
                     urls=[],

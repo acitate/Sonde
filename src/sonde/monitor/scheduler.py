@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from monitor.models import ScheduledJob
+from sonde.monitor.models import ScheduledJob
 
 
 logger = logging.getLogger(__name__)

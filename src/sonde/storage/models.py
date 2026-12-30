@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from network.models import ProbeResult, SpeedTestResult
+from sonde.network.models import ProbeResult, SpeedTestResult
 
 
 @dataclass

@@ -3,8 +3,8 @@ import logging
 from dataclasses import replace
 from datetime import datetime, timezone
 
-from network.probes import endpoint_probe_http, endpoint_probe_icmp
-from storage.repositories import Repository
+from sonde.network.probes import endpoint_probe_http, endpoint_probe_icmp
+from sonde.storage.repositories import Repository
 
 
 logger = logging.getLogger(__name__)

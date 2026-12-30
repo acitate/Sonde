@@ -3,7 +3,7 @@
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
-from network.models import ProbeResult, SpeedTestResult
+from sonde.network.models import ProbeResult, SpeedTestResult
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
 

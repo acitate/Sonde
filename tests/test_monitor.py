@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from monitor.monitor import Monitor
-from network.models import ProbeResult
+from sonde.monitor.monitor import Monitor
+from sonde.network.models import ProbeResult
 
 
 class FakeRepository:
@@ -50,7 +50,7 @@ class TestMonitor(unittest.IsolatedAsyncioTestCase):
         )
 
         with patch(
-            "monitor.monitor.endpoint_probe_http",
+            "sonde.monitor.monitor.endpoint_probe_http",
             return_value=fake_result,
         ) as mock_probe:
 
@@ -104,7 +104,7 @@ class TestMonitor(unittest.IsolatedAsyncioTestCase):
         )
 
         with patch(
-            "monitor.monitor.endpoint_probe_http",
+            "sonde.monitor.monitor.endpoint_probe_http",
             return_value=fake_result,
         ) as mock_probe:
 
@@ -152,7 +152,7 @@ class TestMonitor(unittest.IsolatedAsyncioTestCase):
         )
 
         with patch(
-            "monitor.monitor.endpoint_probe_http",
+            "sonde.monitor.monitor.endpoint_probe_http",
             side_effect=[
                 RuntimeError("Test error"),
                 fake_result,

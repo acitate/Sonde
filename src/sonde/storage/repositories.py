@@ -20,9 +20,9 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Literal, NamedTuple
 
-from monitor.models import LatencyCheckpoint, Proxy, SpeedTestConfig
-from network.models import ProbeResult, SpeedTestResult
-from storage.models import PersistentProbeResult, PersistentSpeedTestResult
+from sonde.monitor.models import LatencyCheckpoint, Proxy, SpeedTestConfig
+from sonde.network.models import ProbeResult, SpeedTestResult
+from sonde.storage.models import PersistentProbeResult, PersistentSpeedTestResult
 
 Method = Literal["icmp", "http"]
 Route = Literal["direct", "proxy"]

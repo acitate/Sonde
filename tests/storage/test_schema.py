@@ -9,7 +9,7 @@ import sqlite3
 
 import pytest
 
-from storage.database import create_database, initialize_database
+from sonde.storage.database import create_database, initialize_database
 
 from storage_helpers import count
 
