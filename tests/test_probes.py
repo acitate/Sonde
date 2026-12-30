@@ -6,14 +6,11 @@ icmplib's ping is patched at its point of use in the module namespace.
 
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
-from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 
 from network.probes import endpoint_probe_http, endpoint_probe_icmp
-
-UTC = ZoneInfo("UTC")
 
 
 def make_client_mock() -> MagicMock:
