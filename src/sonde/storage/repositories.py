@@ -18,14 +18,12 @@ import sqlite3
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Literal, NamedTuple
+from typing import NamedTuple
 
-from sonde.monitor.models import LatencyCheckpoint, Proxy, SpeedTestConfig
-from sonde.network.models import ProbeResult, SpeedTestResult
+from sonde.models.latency import LatencyCheckpoint, Method, ProbeResult, Route
+from sonde.models.proxy import Proxy
+from sonde.models.speed import SpeedTestConfig, SpeedTestResult
 from sonde.storage.models import PersistentProbeResult, PersistentSpeedTestResult
-
-Method = Literal["icmp", "http"]
-Route = Literal["direct", "proxy"]
 
 
 # --------------------------------------------------------------------------- #

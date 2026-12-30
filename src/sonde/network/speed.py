@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from .models import SpeedTestResult
+from sonde.models.speed import SpeedTestResult
 
 
 async def _download_worker(client: httpx.AsyncClient, url: str, max_bytes) -> int:

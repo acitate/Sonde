@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from sonde.monitor.monitor import Monitor
-from sonde.network.models import ProbeResult
+from sonde.models.latency import ProbeResult
 
 
 class FakeRepository:
