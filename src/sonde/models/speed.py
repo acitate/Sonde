@@ -24,3 +24,13 @@ class SpeedTestResult:
     timestamp: datetime
     successful_connections: int
     total_connections: int
+
+
+@dataclass
+class SpeedTestRecord:
+    """A stored result with its ids (ADR-50)."""
+
+    id: int
+    config_id: int
+    proxy_id: int | None
+    result: SpeedTestResult

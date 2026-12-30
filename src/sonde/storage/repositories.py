@@ -18,12 +18,16 @@ import sqlite3
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import NamedTuple
 
-from sonde.models.latency import LatencyCheckpoint, Method, ProbeResult, Route
+from sonde.models.latency import (
+    LatencyCheckpoint,
+    Method,
+    ProbeRecord,
+    ProbeResult,
+    Route,
+)
 from sonde.models.proxy import Proxy
-from sonde.models.speed import SpeedTestConfig, SpeedTestResult
-from sonde.storage.models import PersistentProbeResult, PersistentSpeedTestResult
+from sonde.models.speed import SpeedTestConfig, SpeedTestRecord, SpeedTestResult
 
 
 # --------------------------------------------------------------------------- #
@@ -52,32 +56,6 @@ def _translate_integrity_error(exc: sqlite3.IntegrityError) -> ConstraintError:
     if "UNIQUE constraint failed" in message:
         return DuplicateError(message)
     return ConstraintError(message)
-
-
-# --------------------------------------------------------------------------- #
-# Return types (tuple-compatible with the previous (id, ..., ...) tuples)
-# --------------------------------------------------------------------------- #
-
-
-class ProbeRecord(NamedTuple):
-    """A stored probe together with its checkpoint as it is *now*.
-
-    ``result.result.endpoint`` is the endpoint snapshot taken when the probe ran;
-    ``checkpoint.endpoint`` is the checkpoint's current endpoint. They differ if
-    the checkpoint was edited after the probe.
-    """
-
-    id: int
-    checkpoint: LatencyCheckpoint
-    result: PersistentProbeResult
-
-
-class SpeedTestRecord(NamedTuple):
-    """A stored speed test together with its config."""
-
-    id: int
-    config: SpeedTestConfig
-    result: PersistentSpeedTestResult
 
 
 # --------------------------------------------------------------------------- #
@@ -234,10 +212,11 @@ def _config_from_row(
     )
 
 
-def _probe_from_row(row: sqlite3.Row) -> PersistentProbeResult:
-    return PersistentProbeResult(
+def _probe_from_row(row: sqlite3.Row) -> ProbeRecord:
+    return ProbeRecord(
         id=row["lp_id"],
         checkpoint_id=row["lp_checkpoint_id"],
+        proxy_id=row["lp_proxy_id"],
         result=ProbeResult(
             endpoint=row["lp_endpoint"],
             route=row["lp_route"],
@@ -247,16 +226,16 @@ def _probe_from_row(row: sqlite3.Row) -> PersistentProbeResult:
             latency_ms=row["lp_latency_ms"],
             error=row["lp_error"],
         ),
-        proxy_id=row["lp_proxy_id"],
     )
 
 
 def _speed_test_from_row(
     row: sqlite3.Row, run_speeds: list[float]
-) -> PersistentSpeedTestResult:
-    return PersistentSpeedTestResult(
+) -> SpeedTestRecord:
+    return SpeedTestRecord(
         id=row["st_id"],
         config_id=row["st_config_id"],
+        proxy_id=row["st_proxy_id"],
         result=SpeedTestResult(
             median_speed_mbps=row["st_median_speed_mbps"],
             run_speeds_mbps=run_speeds,
@@ -265,7 +244,6 @@ def _speed_test_from_row(
             successful_connections=row["st_successful_connections"],
             total_connections=row["st_total_connections"],
         ),
-        proxy_id=row["st_proxy_id"],
     )
 
 
@@ -372,30 +350,14 @@ class Repository:
         self, where: str = "", params: Sequence = (), tail: str = ""
     ) -> list[ProbeRecord]:
         rows = self._execute(f"{_PROBE_SELECT} {where} {tail}", params).fetchall()
-        return [
-            ProbeRecord(
-                id=row["lp_id"],
-                checkpoint=_checkpoint_from_row(row, "lc_"),
-                result=_probe_from_row(row),
-            )
-            for row in rows
-        ]
+        return [_probe_from_row(row) for row in rows]
 
     def _query_speed_tests(
         self, where: str = "", params: Sequence = (), tail: str = ""
     ) -> list[SpeedTestRecord]:
         rows = self._execute(f"{_SPEED_TEST_SELECT} {where} {tail}", params).fetchall()
-        urls = self._urls_for_configs(row["st_config_id"] for row in rows)
         runs = self._run_speeds_for_tests(row["st_id"] for row in rows)
-        return [
-            SpeedTestRecord(
-                id=row["st_id"],
-                # Fresh list per record so callers can't mutate each other's data.
-                config=_config_from_row(row, list(urls[row["st_config_id"]]), "stc_"),
-                result=_speed_test_from_row(row, runs[row["st_id"]]),
-            )
-            for row in rows
-        ]
+        return [_speed_test_from_row(row, runs[row["st_id"]]) for row in rows]
 
     # ----- proxies --------------------------------------------------------- #
 

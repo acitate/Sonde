@@ -25,3 +25,13 @@ class ProbeResult:
     reachable: bool
     latency_ms: float | None
     error: str | None = None
+
+
+@dataclass
+class ProbeRecord:
+    """A stored result with its ids (ADR-50)."""
+
+    id: int
+    checkpoint_id: int
+    proxy_id: int | None
+    result: ProbeResult

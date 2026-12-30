@@ -305,28 +305,20 @@ class TestProbes:
 
         record = repo.get_latency_probe(probe_id)
         assert record.id == probe_id
-        assert record.checkpoint == cp
-        assert record.result.id == probe_id
-        assert record.result.checkpoint_id == cp.id
-        assert record.result.proxy_id is None
-        assert record.result.result == result
-
-    def test_record_is_tuple_compatible(self, repo):
-        cp = repo.create_latency_checkpoint("https://e", "http", 5.0)
-        probe_id = repo.save_latency_probe(cp.id, probe_result())
-        record_id, checkpoint, stored = repo.get_latency_probe(probe_id)
-        assert (record_id, checkpoint.id, stored.id) == (probe_id, cp.id, probe_id)
+        assert record.checkpoint_id == cp.id
+        assert record.proxy_id is None
+        assert record.result == result
 
     def test_proxied_probe(self, repo):
         proxy = repo.create_proxy("socks5://x:1")
         cp = repo.create_latency_checkpoint("https://e", "http", 5.0, proxy_id=proxy.id)
         probe_id = repo.save_latency_probe(cp.id, probe_result(route="proxy"), proxy.id)
-        assert repo.get_latency_probe(probe_id).result.proxy_id == proxy.id
+        assert repo.get_latency_probe(probe_id).proxy_id == proxy.id
 
     def test_unreachable_with_error(self, repo):
         cp = repo.create_latency_checkpoint("https://e", "http", 5.0)
         result = probe_result(reachable=False, latency_ms=None, error="timeout")
-        stored = repo.get_latency_probe(repo.save_latency_probe(cp.id, result)).result.result
+        stored = repo.get_latency_probe(repo.save_latency_probe(cp.id, result)).result
         assert stored.reachable is False
         assert stored.latency_ms is None
         assert stored.error == "timeout"
@@ -344,7 +336,7 @@ class TestProbes:
         plus2 = timezone(timedelta(hours=2))
         local = datetime(2026, 1, 1, 14, 0, tzinfo=plus2)
         probe_id = repo.save_latency_probe(cp.id, probe_result(timestamp=local))
-        stored = repo.get_latency_probe(probe_id).result.result.timestamp
+        stored = repo.get_latency_probe(probe_id).result.timestamp
         assert stored == local
         assert stored.utcoffset() == timedelta(0)
 
@@ -352,7 +344,7 @@ class TestProbes:
         cp = repo.create_latency_checkpoint("https://e", "http", 5.0)
         ts = T0.replace(microsecond=123456)
         probe_id = repo.save_latency_probe(cp.id, probe_result(timestamp=ts))
-        assert repo.get_latency_probe(probe_id).result.result.timestamp == ts
+        assert repo.get_latency_probe(probe_id).result.timestamp == ts
 
     @pytest.mark.parametrize(
         "kwargs",
@@ -370,15 +362,14 @@ class TestProbes:
         with pytest.raises(ConstraintError):
             repo.save_latency_probe(999, probe_result())
 
-    def test_record_shows_current_checkpoint_and_snapshot_endpoint(self, repo):
-        """The probe keeps the endpoint it ran against; the joined checkpoint is
-        the current one. Irrelevant after M3, when checkpoints are immutable."""
+    def test_probe_keeps_endpoint_snapshot(self, repo):
+        """The probe keeps the endpoint it ran against, even after the
+        checkpoint is edited. Irrelevant after M3, when checkpoints are immutable."""
         cp = repo.create_latency_checkpoint("https://old", "http", 5.0)
         probe_id = repo.save_latency_probe(cp.id, probe_result(endpoint="https://old"))
         repo.update_latency_checkpoint(cp.id, endpoint="https://new")
-        record = repo.get_latency_probe(probe_id)
-        assert record.result.result.endpoint == "https://old"
-        assert record.checkpoint.endpoint == "https://new"
+        assert repo.get_latency_probe(probe_id).result.endpoint == "https://old"
+        assert repo.get_latency_checkpoint(cp.id).endpoint == "https://new"
 
 
 class TestProbeQueries:
@@ -415,7 +406,7 @@ class TestProbeQueries:
     def test_latest_per_checkpoint(self, repo, two_checkpoints):
         a, b, ids = two_checkpoints
         records = repo.get_latest_probe_per_checkpoint()
-        assert [(r.checkpoint.id, r.id) for r in records] == [(a.id, ids["a2"]), (b.id, ids["b1"])]
+        assert [(r.checkpoint_id, r.id) for r in records] == [(a.id, ids["a2"]), (b.id, ids["b1"])]
 
     def test_latest_per_checkpoint_tie_breaks_on_id(self, repo):
         cp = repo.create_latency_checkpoint("https://a", "http", 5.0)
@@ -562,10 +553,9 @@ class TestSpeedResults:
 
         record = repo.get_speed_test_result(test_id)
         assert record.id == test_id
-        assert record.config == cfg
-        assert record.result.config_id == cfg.id
-        assert record.result.proxy_id is None
-        assert record.result.result == result
+        assert record.config_id == cfg.id
+        assert record.proxy_id is None
+        assert record.result == result
 
     def test_missing_returns_none(self, repo):
         assert repo.get_speed_test_result(1) is None
@@ -574,12 +564,12 @@ class TestSpeedResults:
         """Partially failed tests are stored (fix 5086f58)."""
         cfg = make_config(repo, runs=3)
         test_id = repo.save_speed_test(cfg.id, speed_result(runs=[50.0]))
-        assert repo.get_speed_test_result(test_id).result.result.run_speeds_mbps == [50.0]
+        assert repo.get_speed_test_result(test_id).result.run_speeds_mbps == [50.0]
 
     def test_no_runs(self, repo):
         cfg = make_config(repo)
         test_id = repo.save_speed_test(cfg.id, speed_result(runs=[], median=0.0, successful=0))
-        assert repo.get_speed_test_result(test_id).result.result.run_speeds_mbps == []
+        assert repo.get_speed_test_result(test_id).result.run_speeds_mbps == []
 
     def test_more_runs_than_config_rejected(self, repo, conn):
         cfg = make_config(repo, runs=1)
@@ -592,7 +582,7 @@ class TestSpeedResults:
         test_id = repo.save_speed_test_result(
             cfg.id, T0, "direct", 10.0, 1, 1, run_speeds=None
         )
-        assert repo.get_speed_test_result(test_id).result.result.run_speeds_mbps == []
+        assert repo.get_speed_test_result(test_id).result.run_speeds_mbps == []
 
     def test_unknown_config(self, repo):
         with pytest.raises(ConstraintError):
@@ -612,15 +602,7 @@ class TestSpeedResults:
         proxy = repo.create_proxy("socks5://x:1")
         cfg = make_config(repo, proxy_id=proxy.id)
         test_id = repo.save_speed_test(cfg.id, speed_result(route="proxy"), proxy.id)
-        assert repo.get_speed_test_result(test_id).result.proxy_id == proxy.id
-
-    def test_records_get_independent_url_lists(self, repo):
-        cfg = make_config(repo, urls=["https://a"])
-        repo.save_speed_test(cfg.id, speed_result(timestamp=at(0)))
-        repo.save_speed_test(cfg.id, speed_result(timestamp=at(1)))
-        first, second = repo.get_latest_speed_test_results()
-        first.config.urls.append("https://mutated")
-        assert second.config.urls == ["https://a"]
+        assert repo.get_speed_test_result(test_id).proxy_id == proxy.id
 
     def test_latest_order_limit_and_filter(self, repo):
         a = make_config(repo, urls=["https://a"])
@@ -642,8 +624,8 @@ class TestSpeedResults:
             repo.save_speed_test(cfg.id, speed_result(timestamp=at(i), runs=[float(i)]))
         records = repo.get_latest_speed_test_results(limit=600)
         assert len(records) == 501
-        assert records[0].result.result.run_speeds_mbps == [500.0]
-        assert records[-1].result.result.run_speeds_mbps == [0.0]
+        assert records[0].result.run_speeds_mbps == [500.0]
+        assert records[-1].result.run_speeds_mbps == [0.0]
 
     def test_range(self, repo):
         cfg = make_config(repo)
