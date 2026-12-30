@@ -140,18 +140,10 @@ _CHECKPOINT_SELECT = (
 )
 _CONFIG_SELECT = f"SELECT {_select('c', '', _CONFIG_COLS)} FROM speed_test_configs c"
 
-_PROBE_SELECT = f"""
-    SELECT {_select('lp', 'lp_', _PROBE_COLS)},
-           {_select('lc', 'lc_', _CHECKPOINT_COLS)}
-    FROM latency_probes lp
-    JOIN latency_checkpoints lc ON lc.id = lp.checkpoint_id
-"""
-_SPEED_TEST_SELECT = f"""
-    SELECT {_select('st', 'st_', _SPEED_TEST_COLS)},
-           {_select('stc', 'stc_', _CONFIG_COLS)}
-    FROM speed_tests st
-    JOIN speed_test_configs stc ON stc.id = st.config_id
-"""
+_PROBE_SELECT = f"SELECT {_select('lp', 'lp_', _PROBE_COLS)} FROM latency_probes lp"
+_SPEED_TEST_SELECT = (
+    f"SELECT {_select('st', 'st_', _SPEED_TEST_COLS)} FROM speed_tests st"
+)
 
 # Stay well under SQLITE_MAX_VARIABLE_NUMBER (999 on older SQLite builds).
 _IN_CHUNK = 500
