@@ -1,10 +1,17 @@
 import asyncio
 import logging
-
-from monitor.models import ScheduledJob
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class ScheduledJob:
+    name: str
+    interval: float
+    callback: Callable[[], Awaitable[None]]
 
 
 class Scheduler:

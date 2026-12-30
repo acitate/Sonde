@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import httpx
 from icmplib.ping import ping
 
-from .models import ProbeResult
+from sonde.models.latency import ProbeResult
 
 
 def endpoint_probe_http(

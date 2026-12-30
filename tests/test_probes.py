@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from network.probes import endpoint_probe_http, endpoint_probe_icmp
+from sonde.network.probes import endpoint_probe_http, endpoint_probe_icmp
 
 
 def make_client_mock() -> MagicMock:
@@ -36,7 +36,7 @@ class TestEndpointProbeHttp:
     def test_success_direct(self):
         client = make_client_mock()
 
-        with patch("network.probes.httpx.Client", return_value=client):
+        with patch("sonde.network.probes.httpx.Client", return_value=client):
             result = endpoint_probe_http(
                 "https://example.com", proxy=None, timeout=5.0
             )
@@ -58,7 +58,7 @@ class TestEndpointProbeHttp:
     def test_success_via_proxy(self, proxy):
         client = make_client_mock()
 
-        with patch("network.probes.httpx.Client", return_value=client):
+        with patch("sonde.network.probes.httpx.Client", return_value=client):
             result = endpoint_probe_http(
                 "https://example.com", proxy=proxy, timeout=5.0
             )
@@ -70,7 +70,7 @@ class TestEndpointProbeHttp:
         client = make_client_mock()
 
         with patch(
-            "network.probes.httpx.Client", return_value=client
+            "sonde.network.probes.httpx.Client", return_value=client
         ) as client_cls:
             endpoint_probe_http(
                 "https://example.com",
@@ -87,7 +87,7 @@ class TestEndpointProbeHttp:
     def test_head_called_with_endpoint(self):
         client = make_client_mock()
 
-        with patch("network.probes.httpx.Client", return_value=client):
+        with patch("sonde.network.probes.httpx.Client", return_value=client):
             endpoint_probe_http("https://example.com", proxy=None, timeout=5.0)
 
         client.head.assert_called_once_with("https://example.com")
@@ -96,9 +96,9 @@ class TestEndpointProbeHttp:
         client = make_client_mock()
 
         with (
-            patch("network.probes.httpx.Client", return_value=client),
+            patch("sonde.network.probes.httpx.Client", return_value=client),
             patch(
-                "network.probes.time.perf_counter",
+                "sonde.network.probes.time.perf_counter",
                 side_effect=[1.0, 1.5],
             ),
         ):
@@ -121,7 +121,7 @@ class TestEndpointProbeHttp:
         client = make_client_mock()
         client.head.side_effect = exc
 
-        with patch("network.probes.httpx.Client", return_value=client):
+        with patch("sonde.network.probes.httpx.Client", return_value=client):
             result = endpoint_probe_http(
                 "https://example.com", proxy=None, timeout=5.0
             )
@@ -132,7 +132,7 @@ class TestEndpointProbeHttp:
         client = make_client_mock()
         client.head.side_effect = OSError("network is unreachable")
 
-        with patch("network.probes.httpx.Client", return_value=client):
+        with patch("sonde.network.probes.httpx.Client", return_value=client):
             result = endpoint_probe_http(
                 "https://example.com", proxy=None, timeout=5.0
             )
@@ -141,7 +141,7 @@ class TestEndpointProbeHttp:
 
     def test_os_error_from_client_construction_reports_unreachable(self):
         with patch(
-            "network.probes.httpx.Client",
+            "sonde.network.probes.httpx.Client",
             side_effect=OSError("cannot create client"),
         ):
             result = endpoint_probe_http(
@@ -154,7 +154,7 @@ class TestEndpointProbeHttp:
         client = make_client_mock()
         client.head.side_effect = ValueError("not an http error")
 
-        with patch("network.probes.httpx.Client", return_value=client):
+        with patch("sonde.network.probes.httpx.Client", return_value=client):
             with pytest.raises(ValueError, match="not an http error"):
                 endpoint_probe_http(
                     "https://example.com", proxy=None, timeout=5.0
@@ -164,7 +164,7 @@ class TestEndpointProbeHttp:
         client = make_client_mock()
         client.head.side_effect = httpx.ConnectError("proxy refused")
 
-        with patch("network.probes.httpx.Client", return_value=client):
+        with patch("sonde.network.probes.httpx.Client", return_value=client):
             result = endpoint_probe_http(
                 "https://example.com",
                 proxy="http://127.0.0.1:8080",
@@ -187,7 +187,7 @@ class TestEndpointProbeIcmp:
     def test_alive(self, endpoint, avg_rtt):
         ping_result = SimpleNamespace(is_alive=True, avg_rtt=avg_rtt)
 
-        with patch("network.probes.ping", return_value=ping_result):
+        with patch("sonde.network.probes.ping", return_value=ping_result):
             result = endpoint_probe_icmp(endpoint, timeout=2.0)
 
         assert result.reachable is True
@@ -201,7 +201,7 @@ class TestEndpointProbeIcmp:
     def test_dead(self):
         ping_result = SimpleNamespace(is_alive=False, avg_rtt=None)
 
-        with patch("network.probes.ping", return_value=ping_result):
+        with patch("sonde.network.probes.ping", return_value=ping_result):
             result = endpoint_probe_icmp("192.0.2.1", timeout=2.0)
 
         assert_unreachable(result, "192.0.2.1", "direct", "icmp")
@@ -209,7 +209,7 @@ class TestEndpointProbeIcmp:
     def test_ping_called_with_expected_arguments(self):
         ping_result = SimpleNamespace(is_alive=True, avg_rtt=10.0)
 
-        with patch("network.probes.ping", return_value=ping_result) as ping_mock:
+        with patch("sonde.network.probes.ping", return_value=ping_result) as ping_mock:
             endpoint_probe_icmp("192.0.2.1", timeout=1.5)
 
         ping_mock.assert_called_once_with(
@@ -223,7 +223,7 @@ class TestEndpointProbeIcmp:
         # icmplib raises NameError for unresolvable hostnames; probes
         # currently lets it escape.
         with patch(
-            "network.probes.ping", side_effect=NameError("unknown host")
+            "sonde.network.probes.ping", side_effect=NameError("unknown host")
         ):
             with pytest.raises(NameError, match="unknown host"):
                 endpoint_probe_icmp("nonexistent.invalid", timeout=2.0)

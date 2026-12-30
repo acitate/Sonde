@@ -1,8 +1,7 @@
 [project]
 name = "sonde"
 version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
+description = "Network quality monitor for Linux and Windows"
 requires-python = ">=3.14"
 dependencies = [
     "httpx[socks]>=0.28.1",
@@ -19,3 +18,7 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["src"]
 asyncio_mode = "auto"
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
